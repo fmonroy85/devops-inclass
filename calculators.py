@@ -556,8 +556,152 @@ def calculate_pecarn(age_months, gcs, altered_mental_status,
                            preference'
            low          → 'CT scan NOT recommended'
     """
-    # TODO: Students — implement this function
-    raise NotImplementedError(
-        "calculate_pecarn() is not yet implemented. "
-        "Please implement this function according to the docstring."
-    )
+    # =========================================================================
+    # INPUT VALIDATION
+    # =========================================================================
+    # GCS must be a valid integer within the accepted clinical range.
+    if not isinstance(gcs, int) or gcs < 3 or gcs > 15:
+        raise ValueError(
+            f"GCS must be an integer between 3 and 15 (inclusive). "
+            f"Received: {gcs}."
+        )
+
+    # =========================================================================
+    # DECISION LOGIC: STRATIFY INTO AGE GROUPS
+    # =========================================================================
+    is_under_2_years = age_months < 24
+
+    if is_under_2_years:
+        # ===================== CHILDREN < 24 MONTHS =====================
+        # Rule is structured to stratify risk in two steps:
+        # Step 1: Check HIGH-risk criteria (take precedence)
+        # Step 2: If not high, check INTERMEDIATE-risk criteria
+
+        # HIGH-RISK criteria for age < 24 months:
+        # Any of: GCS < 15, palpable fracture, altered mental status
+        has_high_risk = (
+            gcs < 15
+            or palpable_skull_fracture
+            or altered_mental_status
+        )
+
+        if has_high_risk:
+            risk_level = "high"
+        else:
+            # INTERMEDIATE-RISK criteria for age < 24 months:
+            # Any of: LOC, non-frontal hematoma, severe mechanism, vomiting
+            has_intermediate_risk = (
+                loss_of_consciousness
+                or scalp_hematoma_location == "non-frontal"
+                or severe_mechanism
+                or vomiting
+            )
+
+            if has_intermediate_risk:
+                risk_level = "intermediate"
+            else:
+                risk_level = "low"
+
+    else:
+        # ===================== CHILDREN >= 24 MONTHS =====================
+        # Same two-step stratification pattern as younger children.
+
+        # HIGH-RISK criteria for age >= 24 months:
+        # Any of: GCS < 15, basilar skull fracture signs, altered mental status
+        has_high_risk = (
+            gcs < 15
+            or signs_basal_skull_fracture
+            or altered_mental_status
+        )
+
+        if has_high_risk:
+            risk_level = "high"
+        else:
+            # INTERMEDIATE-RISK criteria for age >= 24 months:
+            # Any of: LOC, vomiting, severe mechanism, severe headache
+            has_intermediate_risk = (
+                loss_of_consciousness
+                or vomiting
+                or severe_mechanism
+                or severe_headache
+            )
+
+            if has_intermediate_risk:
+                risk_level = "intermediate"
+            else:
+                risk_level = "low"
+
+    # =========================================================================
+    # GENERATE CLINICAL RECOMMENDATIONS AND INTERPRETATIONS
+    # =========================================================================
+    # Each risk level has a specific management path and clinical rationale.
+
+    if risk_level == "high":
+        recommendation = "CT scan recommended"
+        if is_under_2_years:
+            interpretation = (
+                "HIGH risk of clinically important traumatic brain injury (ciTBI). "
+                "CT scan of the head is recommended to exclude intracranial injury. "
+                "This child has at least one major clinical red flag warranting "
+                "immediate neuroimaging."
+            )
+        else:
+            interpretation = (
+                "HIGH risk of clinically important traumatic brain injury (ciTBI). "
+                "CT scan of the head is recommended to exclude intracranial injury. "
+                "This child has at least one major clinical red flag warranting "
+                "immediate neuroimaging."
+            )
+
+    elif risk_level == "intermediate":
+        recommendation = (
+            "CT scan versus observation: individualise based on physician "
+            "experience, multiple vs isolated findings, worsening symptoms, "
+            "age < 3 months, parental preference"
+        )
+        if is_under_2_years:
+            interpretation = (
+                "INTERMEDIATE risk of clinically important traumatic brain injury. "
+                "CT imaging should be individualised based on clinical judgment, "
+                "number and type of risk factors present, symptom trajectory, "
+                "child age (younger children may warrant imaging more readily), "
+                "and shared decision-making with caregivers. Close observation "
+                "with reliable follow-up may be an acceptable alternative for "
+                "appropriately selected patients."
+            )
+        else:
+            interpretation = (
+                "INTERMEDIATE risk of clinically important traumatic brain injury. "
+                "CT imaging should be individualised based on clinical judgment, "
+                "number and type of risk factors present, symptom trajectory, "
+                "and shared decision-making with caregivers. Close observation "
+                "with reliable follow-up may be an acceptable alternative for "
+                "appropriately selected patients."
+            )
+
+    else:  # low risk
+        recommendation = "CT scan NOT recommended"
+        if is_under_2_years:
+            interpretation = (
+                "LOW risk of clinically important traumatic brain injury (ciTBI < 0.02 %). "
+                "This child has no high-risk or intermediate-risk features and meets "
+                "PECARN criteria for safe avoidance of CT imaging. CT scan is NOT "
+                "recommended, which avoids unnecessary radiation exposure. Discharge "
+                "with appropriate head injury precautions and reliable caregiver "
+                "follow-up is appropriate."
+            )
+        else:
+            interpretation = (
+                "LOW risk of clinically important traumatic brain injury (ciTBI < 0.02 %). "
+                "This child has no high-risk or intermediate-risk features and meets "
+                "PECARN criteria for safe avoidance of CT imaging. CT scan is NOT "
+                "recommended, which avoids unnecessary radiation exposure. Discharge "
+                "with appropriate head injury precautions and reliable caregiver "
+                "follow-up is appropriate."
+            )
+
+    return {
+        "risk_level": risk_level,
+        "recommendation": recommendation,
+        "interpretation": interpretation,
+    }
