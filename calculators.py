@@ -412,11 +412,81 @@ def calculate_heart_score(history, ecg, age_score, risk_factors, troponin):
       5. Return a dict containing ``'score'``, ``'risk_level'``, and
          ``'interpretation'``.
     """
-    # TODO: Students — implement this function
-    raise NotImplementedError(
-        "calculate_heart_score() is not yet implemented. "
-        "Please implement this function according to the docstring."
-    )
+    # =========================================================================
+    # INPUT VALIDATION
+    # =========================================================================
+    # Each of the five HEART components must be an integer in the valid range.
+    # This ensures data integrity and catches user input errors early.
+    components = {
+        "history": history,
+        "ecg": ecg,
+        "age_score": age_score,
+        "risk_factors": risk_factors,
+        "troponin": troponin,
+    }
+
+    for component_name, component_value in components.items():
+        if not isinstance(component_value, int) or component_value < 0 or component_value > 2:
+            raise ValueError(
+                f"Each HEART component must be an integer 0, 1, or 2. "
+                f"Received {component_name}={component_value}."
+            )
+
+    # =========================================================================
+    # SCORE CALCULATION
+    # =========================================================================
+    # Sum all five components. Each is 0, 1, or 2; maximum total is 10.
+    score = history + ecg + age_score + risk_factors + troponin
+
+    # =========================================================================
+    # RISK STRATIFICATION
+    # =========================================================================
+    # Classify into risk categories based on score thresholds and corresponding
+    # MACE (Major Adverse Cardiac Event) rates within 6 weeks.
+    if score <= 3:
+        risk_level = "low"
+    elif score <= 6:
+        risk_level = "moderate"
+    else:  # score >= 7
+        risk_level = "high"
+
+    # =========================================================================
+    # CLINICAL INTERPRETATION AND MANAGEMENT RECOMMENDATIONS
+    # =========================================================================
+    # Each risk level has evidence-based management guidance for ED providers.
+
+    if risk_level == "low":
+        interpretation = (
+            f"LOW risk (HEART score {score}; ~1.7 % MACE risk at 6 weeks). "
+            "Patient is at very low risk of major adverse cardiac event. "
+            "Consider safe early discharge with appropriate follow-up and "
+            "clear return precautions. Outpatient stress testing or functional "
+            "imaging may be considered in selective cases."
+        )
+
+    elif risk_level == "moderate":
+        interpretation = (
+            f"MODERATE risk (HEART score {score}; ~12 % MACE risk at 6 weeks). "
+            "Patient requires in-hospital observation with serial cardiac troponins "
+            "(at least 2 measurements 3–6 hours apart using high-sensitivity assay). "
+            "Consider stress testing or coronary imaging if troponins remain negative "
+            "and symptoms resolve. Early cardiology consultation may be warranted."
+        )
+
+    else:  # high_risk
+        interpretation = (
+            f"HIGH risk (HEART score {score}; ~65 % MACE risk at 6 weeks). "
+            "Patient requires early invasive strategy with urgent cardiology "
+            "consultation and consideration for coronary angiography. Serial troponins "
+            "are essential. Close monitoring in acute care setting with continuous "
+            "cardiac telemetry surveillance is indicated."
+        )
+
+    return {
+        "score": score,
+        "risk_level": risk_level,
+        "interpretation": interpretation,
+    }
 
 
 # =============================================================================
